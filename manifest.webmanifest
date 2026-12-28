@@ -1,0 +1,26 @@
+{
+  "name": "MS Wallet — Crypto & CIS Pay",
+  "short_name": "MS Wallet",
+  "description": "Кошелёк MS Wallet с живыми курсами криптовалют, поддержкой 9 валют СНГ, KYC и виртуальной картой.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#00f0b5",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

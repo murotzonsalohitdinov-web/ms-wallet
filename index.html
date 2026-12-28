@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MS Wallet — Crypto & CIS Pay</title>
+  <meta name="theme-color" content="#00f0b5" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --card: #121620;
+      --card-2: #171c29;
+      --border: rgba(255,255,255,0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #00f0b5;
+      --accent-2: #00c2ff;
+      --danger: #ff5c77;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(0,240,181,0.12), transparent 45%),
+                  radial-gradient(circle at 90% 15%, rgba(0,194,255,0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 88px;
+    }
+    .app { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(0,240,181,0.4); }
+    .brand-title { font-weight: 700; font-size: 16px; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .pill {
+      font-size: 11px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(0,240,181,0.12); color: var(--accent);
+      border: 1px solid rgba(0,240,181,0.3); cursor: pointer; white-space: nowrap;
+    }
+    .pill.warn { background: rgba(255,193,7,0.12); color: #ffd166; border-color: rgba(255,193,7,0.35); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .balance-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .balance-val { font-size: 32px; font-weight: 800; margin: 6px 0 2px; letter-spacing: -0.5px; }
+    .balance-cis { font-size: 13px; color: var(--accent); }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .action-btn {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 14px; padding: 11px 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .action-btn:hover { border-color: rgba(0,240,181,0.45); }
+    .v-card {
+      background: linear-gradient(135deg, #102a29 0%, #0d1626 55%, #162238 100%);
+      border: 1px solid rgba(0,240,181,0.35); border-radius: 18px; padding: 16px;
+      margin-bottom: 12px; position: relative; overflow: hidden;
+    }
+    .v-card-row { display: flex; justify-content: space-between; align-items: center; }
+    .v-num { font-size: 17px; letter-spacing: 2px; font-weight: 700; margin: 16px 0 10px; font-variant-numeric: tabular-nums; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .asset-left { display: flex; align-items: center; gap: 10px; }
+    .asset-badge {
+      width: 36px; height: 36px; border-radius: 12px; background: var(--card-2);
+      display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent-2);
+    }
+    .section-title { font-size: 14px; font-weight: 700; margin: 4px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    select, input {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+      font-size: 14px; margin-top: 6px; outline: none;
+    }
+    .primary-btn {
+      width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #061014; font-weight: 800; border: none; border-radius: 14px;
+      padding: 13px; font-size: 14px; cursor: pointer; margin-top: 12px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(12,16,26,0.94); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); z-index: 20;
+    }
+    .bottom-nav-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); padding: 11px 4px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .notice {
+      font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.03);
+      border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; padding: 10px; margin-top: 10px;
+    }
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #0f2924; color: var(--accent); border: 1px solid var(--accent);
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      z-index: 50; display: none;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .right { text-align: right; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="MS Wallet" />
+        <div>
+          <div class="brand-title">MS Wallet</div>
+          <div class="brand-sub">Муротжон Салохитдинов • CIS Pay</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="rates-status" class="pill">SYNC...</span>
+        <button id="kyc-pill" class="pill warn" onclick="switchTab('kyc')">KYC: Нет</button>
+      </div>
+    </div>
+
+    <section id="tab-wallet" class="tab-panel active">
+      <div class="card">
+        <div class="balance-label">
+          <span>Общий баланс</span>
+          <select id="cis-currency" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="renderAll()">
+            <option value="UZS">UZS (Uzcard/Humo)</option>
+            <option value="RUB">RUB (Мир/СБП)</option>
+            <option value="KZT">KZT (Kaspi/Halyk)</option>
+            <option value="BYN">BYN (Белкарт)</option>
+            <option value="KGS">KGS (Элкарт)</option>
+            <option value="TJS">TJS (Корти Милли)</option>
+            <option value="AMD">AMD (ArCa)</option>
+            <option value="AZN">AZN (Kapital)</option>
+            <option value="MDL">MDL (Visa/MC)</option>
+          </select>
+        </div>
+        <div id="total-usd" class="balance-val">$0.00</div>
+        <div id="total-cis" class="balance-cis">0 UZS</div>
+
+        <div class="actions">
+          <button class="action-btn" onclick="switchTab('trade')"><span>＋</span>Пополнить</button>
+          <button class="action-btn" onclick="switchTab('pay')"><span>QR</span>Оплатить</button>
+          <button class="action-btn" onclick="switchTab('trade')"><span>↗</span>Снять</button>
+          <button class="action-btn" onclick="switchTab('kyc')"><span>✓</span>KYC</button>
+        </div>
+      </div>
+
+      <div class="v-card">
+        <div class="v-card-row">
+          <span style="font-weight:700;color:var(--accent);">MS WALLET CARD</span>
+          <span id="card-kyc-tag" class="muted">Демо-режим</span>
+        </div>
+        <div class="v-num">4890 •••• •••• 2026</div>
+        <div class="v-card-row muted">
+          <span>MUROTJON SALOHITDINOV</span>
+          <span>СНГ • 9 СТРАН</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Активы (живые курсы)</span>
+          <button class="pill" style="border:none;" onclick="syncRates()">Обновить</button>
+        </div>
+        <div id="assets-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>История операций</span></div>
+        <div id="tx-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-trade" class="tab-panel">
+      <div class="card">
+        <div class="section-title"><span>Пополнение и снятие (Крипто + СНГ)</span></div>
+        <label class="muted">Режим операции</label>
+        <select id="trade-mode">
+          <option value="deposit_fiat">Пополнить с карты СНГ (демо)</option>
+          <option value="deposit_crypto">Пополнить криптовалютой (демо)</option>
+          <option value="withdraw_fiat">Снять на карту СНГ (демо)</option>
+          <option value="buy_nokyc">Купить криптовалюту без идентификации (No-KYC демо)</option>
+        </select>
+
+        <label class="muted" style="display:block;margin-top:10px;">Страна и платёжная система СНГ</label>
+        <select id="trade-country">
+          <option value="UZS">Узбекистан — Uzcard / Humo (UZS)</option>
+          <option value="RUB">Россия — Мир / СБП (RUB)</option>
+          <option value="KZT">Казахстан — Kaspi Gold / Halyk (KZT)</option>
+          <option value="BYN">Беларусь — Белкарт (BYN)</option>
+          <option value="KGS">Кыргызстан — Элкарт / MBank (KGS)</option>
+          <option value="TJS">Таджикистан — Корти Милли (TJS)</option>
+          <option value="AMD">Армения — ArCa (AMD)</option>
+          <option value="AZN">Азербайджан — Kapital Bank (AZN)</option>
+          <option value="MDL">Молдова — Visa / MC (MDL)</option>
+        </select>
+
+        <label class="muted" style="display:block;margin-top:10px;">Криптовалюта</label>
+        <select id="trade-coin">
+          <option value="USDT">USDT (Tether)</option>
+          <option value="BTC">BTC (Bitcoin)</option>
+          <option value="ETH">ETH (Ethereum)</option>
+          <option value="TON">TON (Toncoin)</option>
+          <option value="SOL">SOL (Solana)</option>
+          <option value="BNB">BNB (BNB)</option>
+          <option value="TRX">TRX (TRON)</option>
+          <option value="USDC">USDC</option>
+        </select>
+
+        <label class="muted" style="display:block;margin-top:10px;">Сумма в USD</label>
+        <input id="trade-usd" type="number" min="1" step="1" value="100" />
+
+        <button class="primary-btn" onclick="executeTrade()">Выполнить операцию</button>
+        <div class="notice">
+          Реальные банковские списания и блокчейн-переводы в этой сборке не выполняются; курсы криптовалют и валют синхронизируются с публичных API.
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-pay" class="tab-panel">
+      <div class="card">
+        <div class="section-title"><span>Оплата покупок в СНГ</span></div>
+        <label class="muted">Сервис / QR-мерчант</label>
+        <select id="pay-merchant">
+          <option value="Korzinka QR (UZ)">Korzinka QR (Узбекистан)</option>
+          <option value="Uzum Market (UZ)">Uzum Market (Узбекистан)</option>
+          <option value="Яндекс Go / СБП (RU)">Яндекс Go / СБП (Россия)</option>
+          <option value="Wildberries / Ozon (RU)">Wildberries / Ozon (Россия)</option>
+          <option value="Kaspi QR (KZ)">Kaspi QR (Казахстан)</option>
+          <option value="CIS Card Terminal">Карта MS Wallet во всех странах СНГ</option>
+        </select>
+
+        <label class="muted" style="display:block;margin-top:10px;">Списать с актива</label>
+        <select id="pay-coin">
+          <option value="USDT">USDT</option>
+          <option value="USDC">USDC</option>
+          <option value="TON">TON</option>
+          <option value="TRX">TRX</option>
+          <option value="BNB">BNB</option>
+        </select>
+
+        <label class="muted" style="display:block;margin-top:10px;">Сумма покупки (USD)</label>
+        <input id="pay-usd" type="number" min="1" step="1" value="25" />
+
+        <button class="primary-btn" onclick="executePay()">Оплатить сейчас</button>
+      </div>
+    </section>
+
+    <section id="tab-kyc" class="tab-panel">
+      <div class="card">
+        <div class="section-title"><span>Идентификация (KYC как в Bitget Wallet)</span></div>
+        <p class="muted">Статус: <strong id="kyc-status-text" style="color:var(--accent);">Не верифицирован</strong></p>
+        <label class="muted">ФИО</label>
+        <input id="kyc-name" type="text" value="Салохитдинов Муротжон Фуркатович" />
+        <label class="muted" style="display:block;margin-top:10px;">Страна документа (СНГ)</label>
+        <select id="kyc-country">
+          <option>Узбекистан</option><option>Россия</option><option>Казахстан</option>
+          <option>Беларусь</option><option>Кыргызстан</option><option>Таджикистан</option>
+          <option>Армения</option><option>Азербайджан</option><option>Молдова</option>
+        </select>
+        <label class="muted" style="display:block;margin-top:10px;">Номер документа (демо)</label>
+        <input id="kyc-doc" type="text" placeholder="AA1234567" />
+        <button class="primary-btn" onclick="submitKyc()">Пройти верификацию Level 1</button>
+        <div class="notice">
+          Поддержка: murotzonsalohitdinov@gmail.com • +998701251062
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="wallet" onclick="switchTab('wallet')">Кошелёк</button>
+      <button class="nav-btn" data-tab="trade" onclick="switchTab('trade')">Обмен / СНГ</button>
+      <button class="nav-btn" data-tab="pay" onclick="switchTab('pay')">Оплата</button>
+      <button class="nav-btn" data-tab="kyc" onclick="switchTab('kyc')">KYC</button>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { fetchLiveRates, MS_LIVE_CONFIG } from './live-rates.js';
+
+    const STORAGE_KEY = 'ms_wallet_state_v1';
+    const defaultState = {
+      kycVerified: false,
+      kycName: 'Салохитдинов Муротжон Фуркатович',
+      balances: { USDT: 500, USDC: 200, BTC: 0.01, ETH: 0.25, TON: 120, SOL: 2, BNB: 0.5, TRX: 1500 },
+      txs: [
+        { id: 'init-1', title: 'Стартовый баланс MS Wallet', delta: '+$1,600 (демо)', time: 'Сегодня' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultState;
+    let rates = {
+      cryptoUsd: { ...MS_LIVE_CONFIG.fallbackCryptoUsd },
+      fxFromUsd: { ...MS_LIVE_CONFIG.fallbackFxFromUsd },
+      source: 'fallback',
+      updatedAt: null
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+
+    window.switchTab = function(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab)?.classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add('active');
+    };
+
+    window.syncRates = async function() {
+      const badge = document.getElementById('rates-status');
+      if (badge) badge.textContent = 'SYNC...';
+      rates = await fetchLiveRates();
+      if (badge) {
+        badge.textContent = rates.source === 'live'
+          ? 'LIVE • ' + new Date(rates.updatedAt).toLocaleTimeString().slice(0, 5)
+          : 'CACHE';
+      }
+      renderAll();
+    };
+
+    window.renderAll = function() {
+      const cisCode = document.getElementById('cis-currency')?.value || 'UZS';
+      const fx = rates.fxFromUsd[cisCode] || 1;
+
+      let totalUsd = 0;
+      const assetsEl = document.getElementById('assets-list');
+      assetsEl.innerHTML = '';
+
+      for (const [sym, amt] of Object.entries(state.balances)) {
+        const price = rates.cryptoUsd[sym] || 1;
+        const usdVal = amt * price;
+        totalUsd += usdVal;
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <div class="asset-left">
+            <div class="asset-badge">${sym}</div>
+            <div>
+              <div style="font-weight:700;font-size:14px;">${sym}</div>
+              <div class="muted">$${price >= 1 ? price.toLocaleString('en-US', {maximumFractionDigits:2}) : price.toFixed(4)}</div>
+            </div>
+          </div>
+          <div class="right">
+            <div style="font-weight:700;font-size:14px;">${amt}</div>
+            <div class="muted">$${usdVal.toLocaleString('en-US', {maximumFractionDigits:2})}</div>
+          </div>
+        `;
+        assetsEl.appendChild(row);
+      }
+
+      document.getElementById('total-usd').textContent = '$' + totalUsd.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+      document.getElementById('total-cis').textContent = (totalUsd * fx).toLocaleString('ru-RU', {maximumFractionDigits:0}) + ' ' + cisCode;
+
+      const pill = document.getElementById('kyc-pill');
+      const kycText = document.getElementById('kyc-status-text');
+      const cardTag = document.getElementById('card-kyc-tag');
+      if (state.kycVerified) {
+        pill.textContent = 'KYC Level 1 ✓';
+        pill.classList.remove('warn');
+        kycText.textContent = 'Верифицирован (Level 1 ✓)';
+        cardTag.textContent = 'KYC ✓ Активна';
+      } else {
+        pill.textContent = 'KYC: Нет';
+        pill.classList.add('warn');
+        kycText.textContent = 'Не верифицирован';
+        cardTag.textContent = 'Демо-режим';
+      }
+
+      const txEl = document.getElementById('tx-list');
+      txEl.innerHTML = state.txs.slice(0, 12).map(t => `
+        <div class="row">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${t.title}</div>
+            <div class="muted">${t.time}</div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--accent);">${t.delta}</div>
+        </div>
+      `).join('');
+    };
+
+    window.executeTrade = function() {
+      const mode = document.getElementById('trade-mode').value;
+      const country = document.getElementById('trade-country').value;
+      const coin = document.getElementById('trade-coin').value;
+      const usd = Math.max(1, Number(document.getElementById('trade-usd').value || 0));
+      const price = rates.cryptoUsd[coin] || 1;
+      const coinAmt = Number((usd / price).toFixed(6));
+
+      if (mode === 'withdraw_fiat') {
+        if ((state.balances[coin] || 0) < coinAmt) return showToast('Недостаточно ' + coin);
+        state.balances[coin] = Number((state.balances[coin] - coinAmt).toFixed(6));
+        state.txs.unshift({ id: Date.now(), title: `Вывод ${coin} → ${country}`, delta: `-$${usd}`, time: 'Только что' });
+        showToast(`Вывод -$${usd} в ${country} выполнен`);
+      } else {
+        state.balances[coin] = Number(((state.balances[coin] || 0) + coinAmt).toFixed(6));
+        const label = mode === 'buy_nokyc' ? `No-KYC покупка ${coin} (${country})` : `Пополнение ${coin} (${country})`;
+        state.txs.unshift({ id: Date.now(), title: label, delta: `+$${usd}`, time: 'Только что' });
+        showToast(`Зачислено +${coinAmt} ${coin}`);
+      }
+      saveState();
+      renderAll();
+      switchTab('wallet');
+    };
+
+    window.executePay = function() {
+      const merchant = document.getElementById('pay-merchant').value;
+      const coin = document.getElementById('pay-coin').value;
+      const usd = Math.max(1, Number(document.getElementById('pay-usd').value || 0));
+      const price = rates.cryptoUsd[coin] || 1;
+      const coinAmt = Number((usd / price).toFixed(6));
+
+      if ((state.balances[coin] || 0) < coinAmt) return showToast('Недостаточно ' + coin);
+      state.balances[coin] = Number((state.balances[coin] - coinAmt).toFixed(6));
+      state.txs.unshift({ id: Date.now(), title: `Оплата: ${merchant}`, delta: `-${coinAmt} ${coin}`, time: 'Только что' });
+      saveState();
+      renderAll();
+      showToast(`Оплачено $${usd} через ${merchant}`);
+      switchTab('wallet');
+    };
+
+    window.submitKyc = function() {
+      const name = document.getElementById('kyc-name').value.trim();
+      if (!name) return showToast('Введите ФИО');
+      state.kycVerified = true;
+      state.kycName = name;
+      state.txs.unshift({ id: Date.now(), title: 'KYC Level 1 подтверждён', delta: '✓', time: 'Только что' });
+      saveState();
+      renderAll();
+      showToast('Верификация Level 1 пройдена');
+      switchTab('wallet');
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderAll();
+    syncRates();
+    setInterval(syncRates, MS_LIVE_CONFIG.refreshMs);
+  </script>
+</body>
+</html>
